@@ -34,6 +34,8 @@ export interface KobiChatDeps {
   /** 4.9.21 (`main.js:1564,1567-1642`): aprende fatos em segundo plano após responder. */
   memLearn?: (text: string) => Promise<void>;
   later?: (fn: () => void, ms: number) => unknown;
+  /** 4.9.28: atalho de teclado por voz — dispara e devolve a confirmação, ou `null` se não bateu. */
+  voiceShortcut?: (text: string) => string | null;
 }
 
 export function createKobiChat(d: KobiChatDeps) {
@@ -43,7 +45,11 @@ export function createKobiChat(d: KobiChatDeps) {
     if (!text) return { text: '' };
     d.appendChat({ role: 'user', text, at: Date.now(), from: from || 'pc' } as ChatMsg);
     d.notch({ thinking: true } as NotchMessage);
-    const r = await d.chat(text);
+    // 4.9.28: atalho de teclado por voz responde na hora, sem gastar IA
+    const shortcutSaid = d.voiceShortcut?.(text);
+    const r = shortcutSaid
+      ? { text: shortcutSaid, mood: 'success', actions: ['atalho_voz'], simple: true }
+      : await d.chat(text);
     // rotina "Bom dia, J.A.R.V.I.S": vira uma apresentação em partes (fala + cartão deslizando), tocada pelo entalho
     const seq = d.takeSeq ? d.takeSeq() : null;
     if (seq && seq.length) {

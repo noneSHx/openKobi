@@ -130,6 +130,15 @@ export interface VoiceSettings {
   jInten?: number;
   /** 4.9.22, sem padrão: bater palma 2 vezes inicia a rotina "Bom dia, J.A.R.V.I.S". */
   clap?: boolean;
+  /** 4.9.28 ("Voz → Avançado"): frase → atalho de teclado, desligado por padrão (Windows). */
+  shortcutsOn: boolean;
+  shortcuts: VoiceShortcutSetting[];
+}
+
+/** Um atalho de teclado por voz: `teclas` no formato "Ctrl+Alt+F1". */
+export interface VoiceShortcutSetting {
+  frase: string;
+  teclas: string;
 }
 
 export interface WellnessItem {

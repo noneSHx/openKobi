@@ -81,6 +81,7 @@ import { createFirewall } from './platform/win/firewall';
 import { createAi } from './services/ai';
 import { createMemLearn } from './services/ai/memory';
 import { createKobiChat } from './services/ai/routines';
+import { createVoiceShortcuts } from './services/voice-shortcuts';
 import { createAlerts } from './services/alerts';
 import { createClaudeCli } from './services/claude-cli';
 import { createDownloadsWatch } from './services/downloads-watch';
@@ -461,6 +462,10 @@ const memLearn = createMemLearn({
   memories: () => store.state.memories,
   addMemory: (text) => void store.dispatch('memory.add', { text }),
 });
+const voiceShortcut = createVoiceShortcuts({
+  comboKeys: (vks) => desk.comboKeys(vks),
+  getSettings: () => store.state.settings.voice,
+});
 /** "Falar com o Kobi": grava no chat, pergunta à IA e manda a resposta ao entalho e ao painel. */
 export const kobiChat = createKobiChat({
   chat: (t) => ai.chat(t),
@@ -471,6 +476,7 @@ export const kobiChat = createKobiChat({
   memLearn,
   takeSeq: () => ai.takeSeq(),
   seqPrepare: (seq) => seqRun.prepare(seq),
+  voiceShortcut,
 });
 
 /* ---------------- voz no main, web, teclas e serviços de apoio (F9) ---------------- */

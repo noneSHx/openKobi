@@ -93,6 +93,8 @@ export const DEFAULT_SETTINGS: DefaultSettings = {
     dictation: false,
     learn: true,
     vocab: {},
+    shortcutsOn: false,
+    shortcuts: [],
   },
   wellness: {
     water: { on: false, every: 60 },
