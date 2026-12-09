@@ -1,7 +1,7 @@
 {
   "name": "openkobi",
   "productName": "OpenKobi",
-  "version": "4.9.25",
+  "version": "4.9.29",
   "private": true,
   "description": "OpenKobi — assistente desktop em Electron e TypeScript",
   "author": "OpenKobi",
@@ -53,6 +53,16 @@
   },
   "kobi": {
     "changelog": [
+      {
+        "version": "4.9.29",
+        "date": "2026-12-09",
+        "notes": [
+          "Avatares Grok Bot 3D e 4 temas unificados em todas as janelas (Grok Mono, Midnight Glass, Porcelana Claro e Lareira)",
+          "Modo J.A.R.V.I.S. 3D com orbe interativo (three.js) no Modo Imersivo e fallback 2D",
+          "Volume de um app só pela voz, atalhos de teclado por voz em Voz → Avançado e controle de mídia no YouTube do navegador",
+          "Widget de Clima no Início em qualquer largura de janela e captura automática completa com scroll em PNG"
+        ]
+      },
       {
         "version": "4.9.25",
         "date": "2026-11-27",

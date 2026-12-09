@@ -10,8 +10,8 @@ Diga **"Ei, OpenKobi"**, use o atalho global ou abra o entalho para controlar m�
 
 ![Electron](https://img.shields.io/badge/Electron-33.2.1-191B24?style=flat-square&logo=electron&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-191B24?style=flat-square&logo=typescript&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-287%20Testes-191B24?style=flat-square&logo=vitest&logoColor=white)
-![Versão](https://img.shields.io/badge/Vers%C3%A3o-4.9.25-F2F4F8?style=flat-square&labelColor=191B24)
+![Vitest](https://img.shields.io/badge/Vitest-304%20Testes-191B24?style=flat-square&logo=vitest&logoColor=white)
+![Versão](https://img.shields.io/badge/Vers%C3%A3o-4.9.29-F2F4F8?style=flat-square&labelColor=191B24)
 
 <br />
 
