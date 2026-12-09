@@ -55,6 +55,13 @@ export interface AiCtx {
   duckPaused?: () => boolean;
   duckKeepPaused: () => void;
   volAdjust: (o: { rel?: number; abs?: number | null; step?: number }) => Promise<number>;
+  /** 4.9.28: volume de um app só pela voz ("abaixa o som do Chrome"). -1 se o app não está tocando som. */
+  volAppAdjust?: (o: {
+    app: string;
+    rel?: number;
+    abs?: number | null;
+    step?: number;
+  }) => Promise<number>;
   desk: {
     tapKey: (vk: number) => void;
     pressKey?: (vk: number) => void;

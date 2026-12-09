@@ -124,18 +124,34 @@ export const musicTools: ToolMap = {
       else C.desk.tapKey(0xad);
       return 'Som mutado/desmutado.';
     }
+    const app = str(a['app']).trim();
     const md = norm(a['mudar'] || a['direcao'] || '');
-    if (/mais|aument|sobe|alto|up|cima/.test(md)) {
+    const up = /mais|aument|sobe|alto|up|cima/.test(md);
+    const down = /menos|abaix|diminu|baix|down/.test(md);
+    const p = a['porcentagem'];
+    const pct = p == null || p === '' || isNaN(Number(p)) ? null : Math.max(0, Math.min(100, Math.round(Number(p))));
+    // 4.9.28: volume de um app específico ("abaixa o som do Chrome", "volume do Spotify em 40")
+    if (app && C.volAppAdjust) {
+      const v = up
+        ? await C.volAppAdjust({ app, rel: 1, step: Number(a['quanto']) || 0 })
+        : down
+          ? await C.volAppAdjust({ app, rel: -1, step: Number(a['quanto']) || 0 })
+          : pct != null
+            ? await C.volAppAdjust({ app, abs: pct })
+            : -1;
+      if (v < 0) return `Não achei o ${app} tocando som agora.`;
+      return `Volume do ${app} em ${v}%.`;
+    }
+    if (up) {
       const v = await C.volAdjust({ rel: 1, step: Number(a['quanto']) || 0 });
       return `Volume em ${v}% 🔊`;
     }
-    if (/menos|abaix|diminu|baix|down/.test(md)) {
+    if (down) {
       const v = await C.volAdjust({ rel: -1, step: Number(a['quanto']) || 0 });
       return `Volume em ${v}% 🔉`;
     }
-    const p = a['porcentagem'];
-    if (p == null || p === '' || isNaN(Number(p))) return 'Quer que eu aumente ou abaixe o volume?';
-    const v = await C.volAdjust({ abs: Math.max(0, Math.min(100, Math.round(Number(p)))) });
+    if (pct == null) return 'Quer que eu aumente ou abaixe o volume?';
+    const v = await C.volAdjust({ abs: pct });
     return `Volume em ${v}%.`;
   },
 
