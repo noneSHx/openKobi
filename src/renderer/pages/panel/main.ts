@@ -109,6 +109,7 @@ import {
   onTtsStatus,
   onVozEvent,
   openVozModal,
+  parseShortcutLines,
   reloadMacVoices,
   removeTeachVariant,
   setVozAceite,
@@ -821,6 +822,14 @@ view.addEventListener('click', async (e) => {
     case 'vozclearcache':
       await clearVoiceAudioCache();
       break;
+    case 'vscsave': {
+      const ta = $('vsclist') as HTMLTextAreaElement | null;
+      const shortcuts = parseShortcutLines(ta?.value || '');
+      await setS('voice.shortcuts', shortcuts);
+      toast(pl(shortcuts.length, 'atalho salvo', 'atalhos salvos') + ' ✅');
+      render(true);
+      break;
+    }
     case 'mailon': {
       const u = $('muser').value.trim();
       const p = $('mpass').value;

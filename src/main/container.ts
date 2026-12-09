@@ -81,6 +81,7 @@ import { createFirewall } from './platform/win/firewall';
 import { createAi } from './services/ai';
 import { createMemLearn } from './services/ai/memory';
 import { createKobiChat } from './services/ai/routines';
+import { createVoiceShortcuts } from './services/voice-shortcuts';
 import { createAlerts } from './services/alerts';
 import { createClaudeCli } from './services/claude-cli';
 import { createDownloadsWatch } from './services/downloads-watch';
@@ -173,6 +174,8 @@ const plat = platform();
 export const MAC = plat.mac;
 export const desk = plat.desktop;
 export const volume = plat.volume;
+// 4.9.28: nome falado -> nome do processo (quando não bate direto, ex.: "edge" roda como msedge.exe)
+const VOL_APP_ALIAS: Record<string, string> = { edge: 'msedge', obs: 'obs64' };
 
 /* ---------------- atualização, voz, verificação do PC, segredos ---------------- */
 export const updater = createUpdater({
@@ -459,6 +462,10 @@ const memLearn = createMemLearn({
   memories: () => store.state.memories,
   addMemory: (text) => void store.dispatch('memory.add', { text }),
 });
+const voiceShortcut = createVoiceShortcuts({
+  comboKeys: (vks) => desk.comboKeys(vks),
+  getSettings: () => store.state.settings.voice,
+});
 /** "Falar com o Kobi": grava no chat, pergunta à IA e manda a resposta ao entalho e ao painel. */
 export const kobiChat = createKobiChat({
   chat: (t) => ai.chat(t),
@@ -469,6 +476,7 @@ export const kobiChat = createKobiChat({
   memLearn,
   takeSeq: () => ai.takeSeq(),
   seqPrepare: (seq) => seqRun.prepare(seq),
+  voiceShortcut,
 });
 
 /* ---------------- voz no main, web, teclas e serviços de apoio (F9) ---------------- */
@@ -853,6 +861,25 @@ function aiCtx(): AiCtx {
     musicTransfer: (id: string) => music.transfer(id),
     onClips: (list: string[]) => notch({ clips: list }),
     volAdjust: ducking.volAdjust,
+    // 4.9.28: volume de um app só pela voz ("abaixa o som do Chrome", "volume do Spotify em 40")
+    volAppAdjust: async ({
+      app: appName,
+      rel = 0,
+      abs = null,
+      step = 0,
+    }: {
+      app: string;
+      rel?: number;
+      abs?: number | null;
+      step?: number;
+    }) => {
+      const proc = VOL_APP_ALIAS[appName.toLowerCase()] || appName;
+      const base = await volume.app(proc, -1);
+      if (base < 0) return -1;
+      let t = abs != null ? Number(abs) : base + rel * (step || Math.max(10, Math.round(base * 0.2)));
+      t = Math.max(0, Math.min(100, Math.round(t)));
+      return volume.app(proc, t);
+    },
     duckPaused: () => !!(ducking.state.active && ducking.state.paused),
     duckKeepPaused: ducking.duckKeepPaused,
     readPage: web.readPage,

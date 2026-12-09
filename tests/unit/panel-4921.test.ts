@@ -322,6 +322,15 @@ describe('painel 4.9.21 (T18.28)', () => {
     expect(voiceHtml).toContain('data-act="macvreload"');
     mockApi.isMac = false;
 
+    // F21: UI do atalho de teclado por voz (4.9.28) — desligado por padrão, com a lista prefilled
+    ctx.P.S.settings.voice.shortcuts = [{ frase: 'liga a câmera', teclas: 'ctrl+alt+c' }];
+    const vscHtml = vVoice();
+    expect(vscHtml).toContain('Atalho de teclado por voz');
+    expect(vscHtml).toContain('data-sw="voice.shortcutsOn"');
+    expect(vscHtml).not.toContain('data-sw="voice.shortcutsOn" checked');
+    expect(vscHtml).toContain('liga a câmera | ctrl+alt+c');
+    expect(vscHtml).toContain('data-act="vscsave"');
+
     // Routines + Resumo + stpick + window monitor
     const rtHtml = vRoutines();
     expect(rtHtml).toContain('data-stpick="0|0|file"');

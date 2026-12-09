@@ -13,8 +13,8 @@ export const TOOLS: ToolDef[] = [
   ],
   [
     'volume',
-    'Volume do PC. Para AUMENTAR use mudar="mais"; para DIMINUIR use mudar="menos" (NUNCA invente uma porcentagem). Use porcentagem só quando o usuário disser o número. mutar=true muta/desmuta.',
-    { mudar: 'string', porcentagem: 'number', mutar: 'boolean' },
+    'Volume do PC, ou de um programa só se o usuário disser o nome dele (ex.: "abaixa o som do Chrome", "volume do Spotify em 40") — nesse caso preencha app com o nome do programa. Para AUMENTAR use mudar="mais"; para DIMINUIR use mudar="menos" (NUNCA invente uma porcentagem). Use porcentagem só quando o usuário disser o número. mutar=true muta/desmuta (sempre o volume do PC, nunca de um app).',
+    { mudar: 'string', porcentagem: 'number', mutar: 'boolean', app: 'string' },
     'pc',
   ],
   [

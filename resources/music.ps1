@@ -24,8 +24,14 @@ function Get-Session {
   if (-not $m) { return $null }
   try {
     $all = @($m.GetSessions())
-    $sp = $all | Where-Object { $_.SourceAppUserModelId -match 'Spotify' } | Select-Object -First 1
+    # 4.9.28: comandos (play/pausa/próxima) vão para quem está tocando de verdade, não sempre o Spotify
+    # (senão o YouTube aberto no navegador nunca recebia o comando enquanto o Spotify existia, parado)
+    $playing = $all | Where-Object { try { $_.GetPlaybackInfo().PlaybackStatus -eq 4 } catch { $false } }
+    $sp = $playing | Where-Object { $_.SourceAppUserModelId -match 'Spotify' } | Select-Object -First 1
     if ($sp) { return $sp }
+    if ($playing.Count -gt 0) { return $playing[0] }
+    $spIdle = $all | Where-Object { $_.SourceAppUserModelId -match 'Spotify' } | Select-Object -First 1
+    if ($spIdle) { return $spIdle }
     return $m.GetCurrentSession()
   } catch { $script:mgr = $null; return $null }
 }

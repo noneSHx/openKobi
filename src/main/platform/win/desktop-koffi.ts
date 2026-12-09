@@ -43,6 +43,8 @@ export interface User32 {
   IsWindow(h: number): boolean;
   keybd_event(vk: number, scan: number, flags: number, extra: number): void;
   GetAsyncKeyState(vk: number): number;
+  /** 4.9.28: código físico da tecla, para o atalho por voz (câmera/OBS/jogos só reconhecem com ele). */
+  MapVirtualKeyW(vk: number, mapType: number): number;
   SetCursorPos(x: number, y: number): boolean;
   ShowCursor(show: boolean): number;
   ShowWindow(h: number, cmd: number): boolean;
@@ -96,6 +98,7 @@ export function loadUser32(koffi?: Koffi): User32 | null {
         'void __stdcall keybd_event(uint8 vk, uint8 scan, uint32 flags, uintptr extra)',
       ),
       GetAsyncKeyState: f('int16 __stdcall GetAsyncKeyState(int vk)'),
+      MapVirtualKeyW: f('uint __stdcall MapVirtualKeyW(uint vk, uint mapType)'),
       SetCursorPos: f('bool __stdcall SetCursorPos(int x, int y)'),
       ShowCursor: f('int __stdcall ShowCursor(bool show)'),
       ShowWindow: f('bool __stdcall ShowWindow(intptr hwnd, int cmd)'),
@@ -114,6 +117,8 @@ export function loadUser32(koffi?: Koffi): User32 | null {
 }
 
 const VK: Record<string, number> = { Alt: 0x12, Ctrl: 0x11, Shift: 0x10, Win: 0x5b };
+// 4.9.28: teclas que precisam da marca de "tecla estendida" (setas, Win, Insert/Delete/Home/End/PgUp/PgDn)
+const EXT_VK = new Set([0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2d, 0x2e, 0x5b]);
 const text = (buf: Uint16Array, n: number): string => String.fromCharCode(...buf.slice(0, n));
 
 export function createDesktop(api: User32 | null) {
@@ -210,6 +215,23 @@ export function createDesktop(api: User32 | null) {
       if (!api) return;
       for (const v of vks) api.keybd_event(v, 0, v === 0x5b ? 1 : 0, 0);
       for (const v of [...vks].reverse()) api.keybd_event(v, 0, (v === 0x5b ? 1 : 0) | 2, 0);
+    },
+    /**
+     * 4.9.28: combinação de comando de voz (ex.: Alt+N+1), igual ao `combo`, mas manda também o código
+     * físico da tecla — câmera, jogos e o OBS às vezes só reconhecem o atalho com ele.
+     */
+    comboKeys(vks: number[]): void {
+      if (!api) return;
+      const sc = (v: number): number => {
+        try {
+          return api.MapVirtualKeyW(v, 0) & 0xff;
+        } catch {
+          return 0;
+        }
+      };
+      const fl = (v: number): number => (EXT_VK.has(v) ? 1 : 0);
+      for (const v of vks) api.keybd_event(v, sc(v), fl(v), 0);
+      for (const v of [...vks].reverse()) api.keybd_event(v, sc(v), fl(v) | 2, 0);
     },
     isDown(name: string | number): boolean {
       if (!api) return false;

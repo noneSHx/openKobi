@@ -124,7 +124,9 @@ export function createReader(deps: ReaderDeps) {
         if (j.ok && j.key !== state.artKey) {
           state.artKey = j.key as string;
           state.artUrl = null;
-          deps.fetchArt(j);
+          // 4.9.28: só busca a capa no Spotify quando é ele que está tocando (senão a sessão de outro
+          // app, ex. um vídeo no navegador, acabava ganhando a capa errada do que toca no Spotify)
+          if (/spotify/i.test(String(j.app || ''))) deps.fetchArt(j);
         }
         state.now = {
           ...j,

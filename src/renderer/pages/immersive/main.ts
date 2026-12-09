@@ -4,6 +4,7 @@ import { api } from '../../shared/api-client';
 import { applyAppTheme } from '../../shared/app-theme';
 import { KOBI, installKobiPage } from '../../shared/kobi-mascot';
 import { esc } from '../../shared/ui/esc';
+import { initOrb3d, type Orb3d, type OrbEstado } from './orb3d';
 
 interface ImmVoiceState {
   level: number;
@@ -101,25 +102,33 @@ addEventListener('mousemove', (e) => {
   );
 });
 
-/* ---------- orbe: anel macio de luz verde que ondula com a voz ---------- */
+/* ---------- orbe: anel macio de luz verde que ondula com a voz (nuvem 2D, ou 3D no Modo J.A.R.V.I.S.) ---------- */
 const cv = $('cv') as HTMLCanvasElement | null;
 const ctx = cv ? cv.getContext('2d') : null;
 const CS = 500;
 if (ctx) ctx.setTransform(2, 0, 0, 2, 0, 0);
 let lv = 0;
 
+/** idle | listening | thinking | speaking, e o nível de voz 0..1 (mesmo cálculo da nuvem 2D). */
+export function orbReading(s: number): { estado: OrbEstado; target: number } {
+  return {
+    estado: V.speaking ? 'speaking' : V.mode === 'talk' ? 'listening' : V.busy ? 'thinking' : 'idle',
+    target: V.speaking
+      ? 0.35 + 0.4 * Math.abs(Math.sin(s * 8.5) * Math.sin(s * 4.7))
+      : V.mode === 'talk'
+        ? Math.min(1, (V.level || 0) * 10)
+        : V.busy
+          ? 0.18 + 0.1 * Math.sin(s * 3)
+          : 0.06,
+  };
+}
+
 function drawOrb(t: number): void {
   if (!ctx) return;
   const s = t / 1000;
   const cx = CS / 2;
   ctx.clearRect(0, 0, CS, CS);
-  const target = V.speaking
-    ? 0.35 + 0.4 * Math.abs(Math.sin(s * 8.5) * Math.sin(s * 4.7))
-    : V.mode === 'talk'
-      ? Math.min(1, (V.level || 0) * 10)
-      : V.busy
-        ? 0.18 + 0.1 * Math.sin(s * 3)
-        : 0.06;
+  const { target } = orbReading(s);
   lv += (target - lv) * 0.2;
   const ribbon = (base: number, amp: number, k: number, sp: number, col: string, w: number) => {
     ctx.beginPath();
@@ -390,10 +399,23 @@ if (typeof api.onMusic === 'function')
     music();
   });
 
+let orb3d: Orb3d | null = null;
+
+/** Modo J.A.R.V.I.S. (4.9.28): orbe 3D, exclusivo de quem tem a voz J.A.R.V.I.S. (ADR 017/018). */
+export function jarvisEligible(s: State | null): boolean {
+  const v = s && s.settings.voice;
+  return !!(v && v.premium && v.jarvisOwned);
+}
+
 void (async () => {
   S = await api.getState();
   applyAppTheme({ appTheme: S.settings.appTheme, accent: S.settings.notchCfg?.accent });
   document.body.classList.toggle('still', still());
+  const orb3dCv = $('orb3d') as HTMLCanvasElement | null;
+  if (orb3dCv && jarvisEligible(S)) {
+    orb3d = initOrb3d(orb3dCv);
+    if (orb3d) orb3dCv.classList.add('on');
+  }
   agenda();
   void weather();
   try {
@@ -427,6 +449,16 @@ function loop(t: number): void {
   requestAnimationFrame(loop);
   if (document.hidden || t - last < 33) return;
   last = t;
+  if (orb3d) {
+    if (orb3d.lost) {
+      ($('orb3d') as HTMLCanvasElement | null)?.classList.remove('on');
+      orb3d = null;
+    } else {
+      const { estado, target } = orbReading(still() ? 0 : t / 1000);
+      orb3d.frame(estado, target);
+      return;
+    }
+  }
   drawOrb(still() ? 0 : t);
 }
 requestAnimationFrame(loop);

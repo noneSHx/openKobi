@@ -23,6 +23,17 @@ let hearIdx = -1;
 
 export const hasVoiceServer = (): boolean => !!P.KOBI_SITE;
 
+/** Textarea do atalho de teclado por voz: uma linha "frase | teclas" por atalho; linhas incompletas são ignoradas. */
+export function parseShortcutLines(text: string): { frase: string; teclas: string }[] {
+  return String(text || '')
+    .split('\n')
+    .map((line) => {
+      const [frase, teclas] = line.includes('|') ? line.split('|') : ['', ''];
+      return { frase: (frase || '').trim(), teclas: (teclas || '').trim() };
+    })
+    .filter((x) => x.frase && x.teclas);
+}
+
 export function isVozModalOpen(): boolean {
   return VOZOPEN;
 }
@@ -976,6 +987,16 @@ export function vVoice(): string {
     <div class="row"><div class="lbl"><b>Tocar um som quando ele acordar</b><span>Para você saber que ele está te ouvindo.</span></div>${sw('voice.chime', v.chime)}</div>${clap}`,
   )}
   ${sec('mic', '🎙️', 'Ajustes do microfone', 'tirar barulho de fundo, eco e volume automático', micSecHTML())}
+  ${sec(
+    'shortcuts',
+    '⌨️',
+    'Atalho de teclado por voz',
+    'uma frase aperta uma combinação de teclas (Windows, desligado por padrão)',
+    `<div class="row"><div class="lbl"><b>Ligar os atalhos</b><span>Diga a frase e o ${n} aperta a combinação de teclas no programa da frente — serve para câmera, OBS, jogos e qualquer programa com atalho.</span></div>${sw('voice.shortcutsOn', v.shortcutsOn)}</div>
+    <div class="row" style="display:block"><div class="lbl" style="margin-bottom:8px"><b>Frases e teclas</b><span>Uma por linha: <code>frase do atalho | teclas</code>. Teclas separadas por "+": ctrl, alt, shift, win, enter, tab, esc, espaco, setas, home, end, pageup, pagedown, insert, delete, letras, números, f1 a f12. Ex.: <code>liga a câmera | ctrl+alt+c</code>.</span></div>
+      <textarea class="inp" id="vsclist" rows="4" style="width:100%;resize:vertical;font-family:inherit">${esc((v.shortcuts || []).map((x) => `${x.frase} | ${x.teclas}`).join('\n'))}</textarea>
+      <div style="margin-top:8px"><button class="btn sm pri" data-act="vscsave">Salvar atalhos</button></div></div>`,
+  )}
   ${sec('tts', '🗣️', 'Ajustes da voz', api.isMac ? 'voz do Mac e velocidade' : 'estilo, velocidade e tom (vozes do PC)', ttsSecHTML())}
   ${sec(
     'conv',

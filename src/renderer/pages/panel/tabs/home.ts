@@ -175,6 +175,7 @@ function homeSideHTML(): string {
   return `<aside class="hside">
       <div class="hbox"><h3>Avisos${novos.length ? ` <span class="nbadge">${pl(novos.length, 'novo', 'novos')}</span>` : ''}${A.length ? '<button class="lnk" data-tab="avisos">Ver todos</button>' : ''}</h3>${avs}</div>
       <div class="hbox">${sup}</div>
+      <div class="hbox"><h3>${ic('cloud')}Clima</h3><div id="wWx">${wWxHTML()}</div></div>
       <div class="hbox"><h3>Experimente dizer</h3><div class="hsay">${['Toca Henrique e Juliano', 'Timer de 10 minutos', 'Como está meu PC?', 'Abre o YouTube', 'Me lembra de ligar pro cliente às 15h', 'Mostra meus lembretes'].map((s) => `<button data-ask="${esc(s)}">"${esc(s)}"</button>`).join('')}</div></div>
     </aside>`;
 }
@@ -186,8 +187,6 @@ let WX: Weather | null = null;
 let WXKEY = '';
 let WXAT = 0;
 let WBUSY = false;
-
-const wideOn = (): boolean => P.tab === 'home' && WIDE.matches && document.visibilityState === 'visible';
 
 const wxInfo = (c0?: number, day?: number | boolean): [string, string] => {
   const c = c0 as number; // o original compara mesmo sem clima (undefined)
@@ -368,7 +367,6 @@ function homeWideHTML(): string {
       <div class="hbox"><h3>Atalhos rápidos</h3><div class="wquick">${q('data-act="talk"', 'mic', '#FF7A8A', 'Falar')}${q('data-act="wtimer"', 'timer', '#5AD8FF', 'Timer 5 min')}${q('data-tab="routines"', 'bolt', '#FFD25A', 'Rotinas')}${q('data-act="tasksapp"', 'check', '#9BF35A', 'Tarefas')}</div></div>
       <div class="hbox"><h3>${ic('music')}Tocando agora</h3><div id="wMus" data-k="${esc(wMusKey(WM))}">${wMusicHTML()}</div></div>
       <div class="hbox"><h3>${ic('check')}Próximas tarefas e lembretes<button class="lnk" data-act="tasksapp">Abrir</button></h3>${wTasksHTML()}</div>
-      <div class="hbox"><h3>${ic('cloud')}Clima</h3><div id="wWx">${wWxHTML()}</div></div>
       <div class="hbox"><h3>${ic('cpu')}Uso do PC</h3><div id="wPc">${wPcHTML()}</div></div>
       ${XP ? `<div class="hbox"><h3>${ic('star')}Nível ${xLv}<span class="wxpn">${XP.xp} XP</span></h3><div class="wbar gold"><i style="width:${xp}%"></i></div><div class="hnote wxpt">${xNext > XP.xp ? `Faltam ${xNext - XP.xp} XP para o nível ${xLv + 1}. ` : ''}Complete tarefas, hábitos e focos para o ${n} crescer.</div></div>` : ''}
     </aside>`;
@@ -417,7 +415,11 @@ async function loadWx(): Promise<void> {
 }
 
 export async function wideTick(): Promise<void> {
-  if (!P.S || !wideOn() || WBUSY) return;
+  if (!P.S || P.tab !== 'home' || document.visibilityState !== 'visible') return;
+  // 4.9.28: o clima atualiza com a janela de qualquer tamanho, não só em tela larga; o resto da
+  // terceira coluna (música, uso do PC) continua só em tela larga, que é onde ela existe
+  void loadWx();
+  if (!WIDE.matches || WBUSY) return;
   WBUSY = true;
   try {
     const [m, s] = await Promise.all([api.getMusic().catch(() => WM), api.sys().catch(() => WSYS)]);
@@ -434,7 +436,6 @@ export async function wideTick(): Promise<void> {
     }
     const p = $('wPc');
     if (p) p.innerHTML = wPcHTML();
-    void loadWx();
   } finally {
     WBUSY = false;
   }
